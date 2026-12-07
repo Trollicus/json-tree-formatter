@@ -22,7 +22,7 @@
 <section class="panel" id="input-panel" aria-labelledby="input-title">
 <div class="panel-head"><label class="panel-title" id="input-title" for="source"><span class="step">01</span> JSON input</label><div class="actions"><button class="quiet" id="example">Load example</button><button class="quiet" id="browse">↥ Open file</button><button class="quiet" id="clear">Clear</button></div></div>
 <div class="editor"><textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder='Paste JSON here, or drop a .json file…'></textarea></div>
-<div class="input-meta"><span id="input-size">0 characters</span><span>JSON · UTF-8</span></div>
+<div class="input-meta"><span id="input-size">0 characters</span><span id="draft-status" role="status" aria-live="polite">Input saves in this browser</span></div>
 <div class="settings"><label class="setting" for="indent">Indentation <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select></label><label class="setting"><input id="decode" type="checkbox" checked> Expand JSON inside strings</label><button class="process" id="process">Format JSON <span aria-hidden="true">→</span><span class="keyhint">Ctrl ↵</span></button></div>
 </section>
 <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -42,6 +42,27 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LIMIT = 5 * 1024 * 1024;
+const DRAFT_KEY = 'json-tree-formatter.input.v1';
+function saveInput() {
+  try {
+    // Keep an empty string after Clear so an intentionally blank input stays blank.
+    localStorage.setItem(DRAFT_KEY,$('source').value);
+    $('draft-status').textContent = $('source').value ? 'Saved in this browser' : 'Saved input cleared';
+  } catch {
+    // Do not restore an older draft as though it were the latest input.
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    $('draft-status').textContent = 'Not saved — browser storage unavailable or full';
+  }
+}
+function restoreInput() {
+  let saved;
+  try { saved = localStorage.getItem(DRAFT_KEY); }
+  catch { example(false); $('draft-status').textContent = 'Browser storage unavailable'; return; }
+  if (saved === null) { example(false); return; }
+  $('source').value = saved; updateInput();
+  $('draft-status').textContent = saved ? 'Last input restored from this browser' : 'Saved input cleared';
+  if (saved) setStatus('Last input restored','Choose Format JSON when ready.');
+}
 // Store number tokens verbatim so large integers and precise decimals never round.
 class JSONNumber { constructor(raw) { this.raw = raw; } }
 function parseJSON(text) {
@@ -221,9 +242,9 @@ async function copyText(text,message) {
   toast(copied ? message : 'Clipboard access was blocked. Select the text and copy it manually.');
   return copied;
 }
-function example() { $('source').value = JSON.stringify({name:'A little clarity',version:1,active:true,profile:JSON.stringify({name:'Alex Morgan',role:'Developer',preferences:{theme:'light',notifications:true}}),events:[{type:'page_view',payload:JSON.stringify({page:'/dashboard',duration:42,tags:['product','analytics']})}],metadata:{region:'eu-west',last_synced:null}},null,2); updateInput(); format(); }
-$('process').onclick = format; $('example').onclick = example; $('source').addEventListener('input',updateInput);
-$('clear').onclick = () => { $('source').value = ''; parsed = undefined; hasData = false; lastInput = ''; longStringViews.clear(); updateInput(); $('tree').innerHTML = '<div class="empty">Your formatted JSON will appear here.</div>'; $('plain').textContent = ''; $('status').textContent = ''; $('result-meta').textContent = 'Ready when you are.'; $('search').value = ''; search(); $('copy').disabled = $('download').disabled = true; $('source').focus(); };
+function example(save = true) { $('source').value = JSON.stringify({name:'A little clarity',version:1,active:true,profile:JSON.stringify({name:'Alex Morgan',role:'Developer',preferences:{theme:'light',notifications:true}}),events:[{type:'page_view',payload:JSON.stringify({page:'/dashboard',duration:42,tags:['product','analytics']})}],metadata:{region:'eu-west',last_synced:null}},null,2); updateInput(); if (save) saveInput(); format(); }
+$('process').onclick = format; $('example').onclick = () => example(); $('source').addEventListener('input',() => { updateInput(); saveInput(); });
+$('clear').onclick = () => { $('source').value = ''; saveInput(); parsed = undefined; hasData = false; lastInput = ''; longStringViews.clear(); updateInput(); $('tree').innerHTML = '<div class="empty">Your formatted JSON will appear here.</div>'; $('plain').textContent = ''; $('status').textContent = ''; $('result-meta').textContent = 'Ready when you are.'; $('search').value = ''; search(); $('copy').disabled = $('download').disabled = true; $('source').focus(); };
 $('collapse-strings').onchange = () => { for (const view of longStringViews.values()) view.setExpanded(!$('collapse-strings').checked); };
 for (const id of ['decode','indent']) $(id).onchange = () => { if (hasData) { render(); updateInput(); } };
 $('tree-tab').onclick = () => setView(true); $('text-tab').onclick = () => setView(false);
@@ -237,12 +258,12 @@ document.addEventListener('keydown',e => { if ((e.ctrlKey || e.metaKey) && e.key
 $('copy').onclick = async () => { if (!hasData || $('source').value !== lastInput) return; if (!await copyText($('plain').textContent,'JSON copied. String types preserved.')) setView(false); };
 $('download').onclick = () => { if (!hasData) return; const url = URL.createObjectURL(new Blob([$('plain').textContent],{type:'application/json;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = 'formatted.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000); toast('Downloaded formatted.json'); };
 $('browse').onclick = () => $('file').click();
-async function loadFile(file) { if (!file) return; if (file.size > LIMIT) { toast('Please use a file smaller than 5 MB.'); return; } try { $('source').value = await file.text(); updateInput(); format(); } catch { setStatus('Could not open file','Please try another file.','error'); } }
+async function loadFile(file) { if (!file) return; if (file.size > LIMIT) { toast('Please use a file smaller than 5 MB.'); return; } try { $('source').value = await file.text(); updateInput(); saveInput(); format(); } catch { setStatus('Could not open file','Please try another file.','error'); } }
 $('file').onchange = async () => { await loadFile($('file').files[0]); $('file').value = ''; };
 $('input-panel').ondragover = e => { e.preventDefault(); $('input-panel').classList.add('dragging'); };
 $('input-panel').ondragleave = () => $('input-panel').classList.remove('dragging');
 $('input-panel').ondrop = e => { e.preventDefault(); $('input-panel').classList.remove('dragging'); loadFile(e.dataTransfer.files[0]); };
-example();
+restoreInput();
 </script>
 </body>
 </html>

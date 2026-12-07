@@ -9,6 +9,7 @@ Open `index.html` in any modern browser. No build step, dependencies, account, o
 ## Features
 
 - Expandable objects and arrays, including recursively embedded JSON strings.
+- The latest input is saved automatically in this browser, including unfinished or invalid JSON, and restored on the next visit. **Clear** removes the saved text and keeps the input blank after reload.
 - Search keys and values; matching branches open automatically.
 - Tree and formatted-text views, indentation options, expand/collapse all.
 - Long strings collapse to a short preview by default. Use **Show full text / Hide text** per value, or turn off **Collapse long strings** to show everything. Search also finds hidden text and reveals the current match; copy and download always include the full value.
@@ -32,7 +33,7 @@ Open `index.html` in any modern browser. No build step, dependencies, account, o
 
 ## Privacy and limits
 
-JSON processing happens in the browser. The app does not upload, persist, or log pasted data, and includes no analytics or third-party scripts. GitHub Pages serves the static page when hosted.
+JSON processing happens in the browser. The latest input is stored in this site's browser local storage on your device; it is not uploaded or synced between devices. **Clear** removes the saved text. Browser data cleanup also removes it. If browser storage is blocked or full, the input area displays a saving error and formatting still works. The app does not log pasted data and includes no analytics or third-party scripts. GitHub Pages serves the static page when hosted.
 
 Input is limited to 5 MB. Parsing supports up to 150 nesting levels. Tree previews stop at 20,000 nodes or 100 levels; formatted-text output and download retain the complete parsed document. Up to eight successive string-encoding layers are decoded per embedded branch.
 
