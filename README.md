@@ -11,6 +11,7 @@ Open `index.html` in any modern browser. No build step, dependencies, account, o
 - Expandable objects and arrays, including recursively embedded JSON strings.
 - Search keys and values; matching branches open automatically.
 - Tree and formatted-text views, indentation options, expand/collapse all.
+- Long strings collapse to a short preview by default. Use **Show full text / Hide text** per value, or turn off **Collapse long strings** to show everything. Search also finds hidden text and reveals the current match; copy and download always include the full value.
 - Per-row **Copy key**, **Copy index**, and **Copy value** controls. Hover over a row or use keyboard focus to reveal them; touch layouts show them directly.
 - **Copy decoded** for embedded JSON strings.
 - Full-document copy and JSON download, preserving original string types.
